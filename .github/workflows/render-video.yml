@@ -1,0 +1,42 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nama folder project di dalam projects/"
+        required: true
+        default: "example"
+        type: string
+  push:
+    paths:
+      - "projects/**"
+      - "scripts/**"
+      - ".github/workflows/render-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Render video
+        env:
+          PROJECT_NAME: ${{ inputs.project || 'example' }}
+        run: python3 scripts/render.py "projects/${PROJECT_NAME}"
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video
+          path: renders/*.mp4
+          if-no-files-found: error
